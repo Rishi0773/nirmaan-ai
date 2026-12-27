@@ -1,237 +1,378 @@
-# NIRMAAN AI: Garbage Hotspot Prioritization
+# NIRMAAN AI — Garbage Hotspot Prioritization
 
-[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit 1.56](https://img.shields.io/badge/Streamlit-1.56-FF4B4B.svg?logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-00FFFF.svg)](https://github.com/ultralytics/ultralytics)
-[![OpenCV](https://img.shields.io/badge/OpenCV-4.13-5C3EE8.svg?logo=opencv&logoColor=white)](https://opencv.org/)
-[![Tests](https://img.shields.io/badge/Tests-27%20Passed%20(100%25)-10B981.svg)]()
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+**An academic prototype for image-assisted waste reporting, geographic hotspot discovery, and explainable cleanup prioritization in Greater Bengaluru.**
 
-> **Intelligent Municipal Decision-Support Platform & Academic Defense Prototype**  
-> *A Computer Vision and Geospatial Platform for Prioritizing Urban Solid Waste Clearance in Greater Bengaluru.*
+> **Important:** NIRMAAN AI is an independent academic research prototype. It is not an official BBMP or Government of Karnataka system, and it is not connected to live municipal complaint data.
 
----
+## Overview
 
-## 1. Executive Summary & Problem Statement
+NIRMAAN AI is a Python and Streamlit application that demonstrates how waste complaints could be assessed and prioritized using image processing, geographic clustering, and a transparent scoring model.
 
-Traditional urban grievance redressal portals (such as municipal helpdesks) process waste accumulation complaints in a naive **First-Come-First-Served (FCFS)** sequence. Under FCFS:
-- An overflowing, hazardous garbage blackspot adjacent to a hospital or school can languish for days simply because it was logged recently.
-- Minor complaints involving scattered dry litter often absorb dispatch bandwidth ahead of critical public-health hazards.
-- Repeat chronic accumulation points are treated as disconnected isolated events rather than chronic systemic hotspots.
+The prototype is designed to help users:
 
-**NIRMAAN AI (निर्माण)** eliminates FCFS dispatch bottlenecks by replacing chronological queues with an **explainable, multi-criteria mathematical prioritization engine**. Integrating **YOLOv8 computer vision**, **OpenCV contour coverage estimation**, and **DBSCAN spatiotemporal clustering**, NIRMAAN AI enables municipal authorities (e.g., BBMP) to deploy sanitation crews where urgency, severity, and health impact are greatest.
+- Submit waste reports with an image, ward and location.
+- Review image detections and estimate visible waste coverage.
+- Assign a Low, Medium or High severity level.
+- Identify nearby reports that may be duplicates (60 m warning threshold).
+- Group geographically close reports into potential hotspots.
+- Rank reports using an explainable four-factor priority score.
+- Manage cleanup tasks through role-based demo workflows.
+- Compare before-and-after cleanup images and request human review.
+- View reports on a map and export selected information to PDF or CSV.
 
----
+The application uses demonstration and test data. Results from the FCFS comparison are simulations, not measured municipal field outcomes.
 
-## 2. End-to-End System Pipeline
+## Features
 
-```
-  [ Citizen Report & Incident Photograph ]
-                     │
-                     ▼
-  [ YOLOv8 Multi-Class Object Detection ] ──▶ [ OpenCV Color & Contour Coverage Ratio % ]
-                     │
-                     ▼
-  [ Severity Assessment (Low / Medium / High) ]
-                     │
-                     ▼
-  [ SQLite Relational Storage (WAL Mode) ]
-                     │
-                     ▼
-  [ Unsupervised DBSCAN Geospatial Clustering ] ──▶ [ Spatiotemporal Recurrence Score ]
-                     │
-                     ▼
-  [ Multi-Criteria Mathematical Prioritization Engine ]
-       Score = 0.35·Severity + 0.25·Recurrence + 0.20·Hazard + 0.20·WaitingUrgency
-                     │
-                     ▼
-  [ Dynamic Ranked Priority Queue & Interactive Folium Map ]
-                     │
-                     ▼
-  [ Field Crew Task Assignment & Route Optimization ]
-                     │
-                     ▼
-  [ Before-and-After Verification (OpenCV Feature Matching) ]
-                     │
-                     ▼
-  [ Ward Officer Review, Audit Trail Logging & Ticket Closure ]
-```
+| Feature | What it does |
+|---|---|
+| Incident reporting | Accepts a waste category, ward/location and an image or supported fallback input. |
+| Image processing | Uses the available YOLOv8 model and OpenCV processing/fallbacks. |
+| Severity assessment | Estimates visible coverage and assigns Low, Medium or High severity using rule-based thresholds. |
+| Duplicate warning | Checks for nearby active reports within 60 metres. This is a warning, not an automatic merge. |
+| Hotspot clustering | Uses a Haversine-distance, pure-NumPy DBSCAN implementation to group nearby reports. |
+| Priority queue | Ranks reports using severity, recurrence, waste type and waiting time. |
+| Role-based workflows | Demonstrates Citizen, Cleanup Worker, Sanitation Supervisor, Ward Officer and Administrator views. |
+| Cleanup verification | Compares before/after image coverage and uses ORB feature matching as a viewpoint aid. Human review remains required. |
+| Civic assistant | Provides rule-based guidance and report lookups using application data. It is not an LLM chatbot. |
+| Maps and exports | Displays report locations with Folium/OpenStreetMap and generates PDF/CSV exports. |
+| Evaluation | Simulates FCFS versus priority-based dispatch under configurable daily crew capacity. |
 
----
+## Technology stack
 
-## 3. Mathematical Prioritization Scoring Model
+| Area | Technology |
+|---|---|
+| Language | Python 3.12 (tested project environment: Python 3.12.4) |
+| Web application | Streamlit |
+| Object detection | Ultralytics YOLOv8n (pretrained COCO weights currently used) |
+| Image processing | OpenCV |
+| Numerical/data processing | NumPy, Pandas |
+| Geographic clustering | Haversine distance + custom pure-NumPy DBSCAN |
+| Interactive maps | Folium, streamlit-folium, OpenStreetMap tiles |
+| Database | SQLite 3 with WAL mode and foreign-key enforcement |
+| PDF reports | ReportLab |
+| Tests | pytest |
 
-For every active report $i$, the composite Priority Score $P_i \in [0, 100]$ is computed as:
+The exact installed package versions depend on `requirements.txt` and the environment in which the project is installed. Check the installed versions locally with `python -m pip list`.
 
-$$\mathbf{P_i = w_s \cdot S_i + w_r \cdot R_i + w_w \cdot W_i + w_t \cdot T_i}$$
+## How prioritization works
 
-Subject to normalized weights: $\sum w = 1.0$ (Default: $w_s=0.35, w_r=0.25, w_w=0.20, w_t=0.20$).
+For each active report, the priority score is calculated as:
 
-| Factor | Notation | Range | Description & Calculation Methodology |
-|:---|:---:|:---:|:---|
-| **Severity Score** | $S_i$ | $[0, 100]$ | Evaluated via YOLOv8 object count $N$ and OpenCV contour ground coverage $C\%$. Classified into Low ($\le 2$ items, $\le 15\%$), Medium, or High ($>6$ items, $>40\%$ coverage, or hazardous waste). |
-| **Recurrence Score** | $R_i$ | $[0, 100]$ | Unsupervised DBSCAN density ($Eps=200\text{m}$, $MinPts=2$). Quantifies persistent blackspots where waste repeatedly accumulates within a 30-day window. |
-| **Waste Type Hazard** | $W_i$ | $[0, 100]$ | Public health risk weight: `hazardous` ($95$), `organic` ($80$), `mixed_trash` ($75$), `plastic` ($60$), `glass` ($55$), `metal` ($45$), `paper` ($35$). |
-| **Waiting Urgency** | $T_i$ | $[0, 100]$ | Linear aging escalation preventing starvation of older low-severity reports: $\min(100, \text{days\_pending} \times 12.5)$. |
+\[
+P = 0.35S + 0.25R + 0.20W + 0.20T
+\]
 
----
+Where:
 
-## 4. Key Capabilities & Feature Set
+- **S — Severity:** image-based severity score.
+- **R — Recurrence:** hotspot/recurrence score; reports not assigned to a hotspot use the implementation's default value.
+- **W — Waste type:** configured hazard weight for the selected waste category.
+- **T — Waiting-time urgency:** increases as a report remains pending.
 
-- **Vidhana Soudha Cinematic Landing Experience**: High-contrast, responsive civic portal featuring the Bengaluru Vidhana Soudha backdrop, universal report search, primary action CTAs, and live database KPI cards.
-- **Embedded NIRMAAN Civic Assistant**: Context-aware assistant providing rule-based reporting guidance, priority formula explanations, and real-time ticket tracking from the database.
-- **Universal Civic Search**: Instantly query reports by alphanumeric UID (e.g., `REP-BLR-001`), municipal ward name, or locality.
-- **Interactive Geospatial Hotspot Map**: Dynamic Folium mapping with MarkerCluster pins color-coded by severity, DBSCAN cluster radius buffers, and ward boundary filters.
-- **Before-and-After Image Verification**: Visual verification engine using OpenCV ORB feature alignment and color-histogram differencing to authenticate cleanup claims before closing tickets.
-- **Quantitative Simulation & Evaluation**: Comparative benchmark demonstrating dwell-time reduction and critical backlog clearance rates against standard FCFS scheduling.
-- **Municipal Exports**: Automated generation of official BBMP-compliant PDF dispatch manifests and structured CSV dumps.
-- **Simulated Role-Based Access Control (RBAC)**: Dedicated interfaces and permissions for Citizens, Field Workers, Supervisors, Ward Officers, and System Administrators.
-- **Immutable Audit Trail**: Cryptographically traceable event logging for every ticket status transition, role elevation, and parameter calibration.
+The default waiting-time component is calculated as:
 
----
+\[
+T = \operatorname{clip}(12.5 \times \text{days pending}, 5, 100)
+\]
 
-## 5. Technology Stack & Architecture
+The default weights are 0.35, 0.25, 0.20 and 0.20 respectively. The score is intended to make the dispatch order explainable; it is not a prediction of actual cleanup time.
 
-| Layer | Technologies |
-|:---|:---|
-| **Frontend & UI** | Streamlit 1.56, Vanilla CSS (Glassmorphic Neumorphic Design System), Google Fonts (`Space Grotesk`, `Plus Jakarta Sans`) |
-| **Computer Vision** | Ultralytics YOLOv8 (`yolov8n.pt` / fine-tuned `yolov8_waste_best.pt`), OpenCV 4.13 (`cv2`), Pillow |
-| **Spatial & Analytics** | Scikit-Learn (DBSCAN), NumPy (Vectorized Haversine Distance), Pandas |
-| **Mapping & GIS** | Folium, `streamlit-folium`, OpenStreetMap Tiles |
-| **Database & Storage** | SQLite 3 with Write-Ahead Logging (WAL) and Foreign Key Constraints |
-| **Reporting & Export** | ReportLab 3.6+ (PDF generation), Pandas CSV |
-| **Testing & QA** | Pytest 9.1+, AnyIO |
+### Severity rules
 
----
+The current rule-based severity logic includes the following cases:
 
-## 6. Repository Structure
+- Hazardous waste triggers High severity.
+- More than 6 detected objects or at least 40% estimated coverage triggers High severity.
+- At most 2 detected objects and less than 15% estimated coverage triggers Low severity.
+- Other cases are generally classified as Medium severity.
 
-```
-nirmaan-ai/
-├── app.py                      # Streamlit application entry point & router
-├── components/                 # Reusable UI components
-│   ├── navbar.py               # Professional top navigation bar
-│   ├── hero.py                 # Full-viewport Vidhana Soudha hero & search
-│   ├── civic_assistant.py      # Translucent NIRMAAN Civic Assistant panel
-│   ├── kpi_cards.py            # Live SQLite metric summary cards
-│   └── shared_ui.py            # Clean HTML tables and status badges
-├── src/                        # Core system modules
-│   ├── auth/rbac.py            # Role-based access control & session identities
-│   ├── config.py               # Central settings, constants & directory paths
-│   ├── database/               # Relational persistence layer
-│   │   ├── connection.py       # SQLite connection manager with WAL mode
-│   │   ├── repository.py       # Data Access Object (DAO) for all civic entities
-│   │   ├── schema.sql          # Relational DDL definitions & indexes
-│   │   └── seed_data.py        # Realistic Bengaluru demonstration seed script
-│   ├── ml/                     # Machine learning & algorithmic pipelines
-│   │   ├── detector.py         # YOLOv8 object detection & OpenCV saliency fallback
-│   │   ├── clustering.py       # DBSCAN geospatial hotspot discovery
-│   │   ├── priority_engine.py  # Composite multi-criteria scoring calculator
-│   │   ├── verification.py     # Before-and-after image difference matching
-│   │   └── evaluation.py       # NIRMAAN vs FCFS dwell-time simulator
-│   └── ui/                     # Operational dashboard views
-│       ├── components.py       # View headers and metric blocks
-│       ├── styles.py           # Design tokens and theme injector
-│       └── views/              # 12+ specialized civic operations screens
-├── services/                   # Application service layer
-│   ├── search_service.py       # Universal report & ward search
-│   ├── assistant_service.py    # Civic assistant conversational query dispatcher
-│   └── report_service.py       # Incident validation & geometry checks
-├── assets/                     # Static media & styles
-│   ├── images/                 # Photographs & logo assets (bengaluru_hero.jpg)
-│   └── styles/custom.css       # Platform stylesheet
-├── data/                       # Local SQLite database & uploaded evidence images
-├── docs/                       # Project documentation & pilot proposals
-│   ├── implementation-audit.md # Complete architecture audit & code review
-│   ├── database-architecture.md# Schema diagrams, relations & indexes
-│   ├── feature-roadmap.md      # Future capabilities & pilot roadmap
-│   ├── bbmp-pilot-proposal-guide.md # Municipal deployment guidelines
-│   └── model-setup-and-datasets.md  # YOLOv8 training instructions
-├── tests/                      # Automated test suite (21 passing tests)
-├── requirements.txt            # Python dependencies
-└── README.md                   # Project overview & quickstart
+The image coverage estimate uses HSV saturation and luminance variation with morphological processing. These heuristics can be affected by lighting, surface texture and image quality.
+
+### Hotspot clustering
+
+The implemented clustering uses Haversine geographic distance with:
+
+- `eps = 200 metres`
+- `min_samples = 2`
+- A pure-NumPy implementation (not scikit-learn DBSCAN)
+
+The current pairwise-distance implementation has O(n²) time/space behaviour and is intended for prototype-sized datasets, not city-scale production workloads.
+
+## Requirements
+
+- Python **3.12** is recommended (the project was audited with Python 3.12.4).
+- Git.
+- `pip` (included with standard Python installations).
+- Internet access for installing packages and loading external map tiles/fonts. Core application data is stored locally.
+
+A GPU is not required to start the application. CPU inference may be slow, especially for larger images.
+
+## Installation and setup
+
+### Windows (PowerShell)
+
+1. Clone the repository and enter the project directory:
+
+```powershell
+git clone https://github.com/Rishi0773/nirmaan-ai.git
+cd nirmaan-ai
 ```
 
----
+2. Create a virtual environment:
 
-## 7. Quick Start Guide
+```powershell
+py -3.12 -m venv .venv
+```
 
-### Prerequisites
-- **Python 3.10+** (Tested on Python 3.12.4 on Windows, macOS, and Linux)
-- **Pip** package manager
+If `py` is not available, try:
 
-### Step 1: Clone the Repository
+```powershell
+python -m venv .venv
+```
+
+3. Activate the environment:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation, allow it only for the current terminal session and activate again:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+4. Upgrade pip and install dependencies:
+
+```powershell
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+5. (Optional) Initialize the demonstration dataset:
+
+```powershell
+python -m src.database.seed_data
+```
+
+Run the seeder only when you need the demonstration records in a fresh/local database. If your database already contains the sample records, do not rerun it unnecessarily. The application initializes/migrates its SQLite schema when it starts.
+
+6. Start the application:
+
+```powershell
+streamlit run app.py
+```
+
+7. Open the URL printed in the terminal. The default local address is:
+
+```text
+http://localhost:8501
+```
+
+### macOS / Linux
+
+1. Clone the repository:
+
 ```bash
 git clone https://github.com/Rishi0773/nirmaan-ai.git
 cd nirmaan-ai
 ```
 
-### Step 2: Set Up Virtual Environment & Dependencies
+2. Create and activate a virtual environment:
+
 ```bash
-python -m venv venv
-
-# On Windows:
-venv\Scripts\activate
-
-# On Linux/macOS:
-source venv/bin/activate
-
-# Install dependencies:
-pip install -r requirements.txt
+python3.12 -m venv .venv
+source .venv/bin/activate
 ```
 
-### Step 3: Initialize & Seed Demonstration Data
-Seeds 15 realistic Bengaluru reports across Koramangala, Indiranagar, Malleshwaram, Whitefield, and Jayanagar with simulated evidence imagery and active DBSCAN hotspot clusters:
+3. Install dependencies:
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+4. (Optional) Seed demonstration data in a fresh/local database:
+
 ```bash
 python -m src.database.seed_data
 ```
 
-### Step 4: Launch the Streamlit Portal
+5. Run the application:
+
 ```bash
 streamlit run app.py
 ```
-Open your browser and navigate to `http://localhost:8501`.
 
-### Step 5: Run Automated Test Suite
+Then open `http://localhost:8501` in your browser.
+
+## Demo roles
+
+The prototype includes demo personas for these roles:
+
+- Administrator
+- Ward Officer
+- Sanitation Supervisor
+- Cleanup Worker
+- Citizen
+
+The local demo database may include usernames such as `admin_blr`, `officer_east`, `officer_west`, `supervisor_01`, `supervisor_02`, `worker_01`, `worker_02` and `citizen_blr`. Select a persona using the application's demo login/persona switcher.
+
+**Security notice:** This is demo-mode persona switching, not production authentication. It does not provide password-based authentication, SSO, OAuth or MFA. Do not expose the prototype publicly with real personal or municipal data.
+
+## Data and model notes
+
+### Local database and demonstration data
+
+- The application uses a local SQLite database at `data/nirmaan.db`.
+- The audited database schema contains 14 tables.
+- The demonstration seeder creates 15 simulated Bengaluru reports across sample wards.
+- Additional test submissions may exist in a developer's local database; they are not part of a clean clone by default.
+- Seeded/demo records are marked as simulated in the application data.
+
+The sample ward names and coordinates are for academic demonstration. They do not represent an official BBMP complaint dataset.
+
+### YOLOv8 model limitation
+
+The currently available `yolov8n.pt` is the standard pretrained COCO model, not a custom waste-trained model. The custom weights file `data/models/yolov8_waste_best.pt` was not present in the project audit. Consequently, COCO detections should not be described as validated waste-class detection.
+
+The detector has fallback behaviour using OpenCV contour/saliency heuristics if model loading or inference is unavailable. The fallback is a heuristic demonstration, not a trained classifier. Custom waste-model training and evaluation (for example, mAP, precision and recall on a labeled waste test set) remain future work.
+
+### External datasets
+
+TACO (Trash Annotations in Context) and TrashNet are referenced in project documentation as possible datasets. They are **not bundled or downloaded automatically** by this repository. Obtain them from their official sources and review their licences and usage terms before training or redistributing data.
+
+No real Bengaluru/BBMP complaint dataset is included.
+
+## Run the tests
+
+Activate the virtual environment, then run:
+
 ```bash
 python -m pytest tests/ -v
 ```
-*Expected result: 21 tests passed (100% pass rate).*
 
----
+Use the result printed by your own checkout as the current test status. Test counts can change as the code is updated. The test suite covers selected functions and workflows; it does not establish real-world YOLO accuracy, full browser-based end-to-end coverage or production readiness.
 
-## 8. Demonstration Personas & RBAC Credentials
+## Project structure
 
-The system provides built-in simulation profiles. You can switch personas instantly in the **Login / Civic Operations Console**:
+```text
+nirmaan-ai/
+├── app.py                         # Streamlit entry point and page router
+├── components/                    # Reusable UI components
+├── services/                      # Search, assistant and report services
+├── src/
+│   ├── auth/
+│   │   └── rbac.py                # Role permissions and demo session roles
+│   ├── database/
+│   │   ├── connection.py          # SQLite connection, WAL and migrations
+│   │   ├── repository.py          # Database operations / repository layer
+│   │   ├── schema.sql             # Database schema
+│   │   └── seed_data.py           # Demonstration data seeder
+│   ├── ml/
+│   │   ├── detector.py            # YOLOv8 and OpenCV fallback
+│   │   ├── severity.py            # Coverage estimation and severity rules
+│   │   ├── clustering.py          # Haversine pure-NumPy DBSCAN
+│   │   ├── recurrence.py           # Recurrence interval scoring
+│   │   └── verification.py        # Before/after coverage and ORB matching
+│   ├── engine/
+│   │   ├── priority.py             # Four-factor priority score
+│   │   └── evaluation.py           # FCFS vs priority simulation
+│   ├── utils/
+│   │   └── reporting.py           # PDF and CSV reporting
+│   └── ui/
+│       └── views/                 # Streamlit page views
+├── assets/                        # Static images and styles
+├── data/                          # Local database, uploads and exports
+├── docs/                          # Project documentation
+├── tests/                         # Automated tests
+├── requirements.txt               # Python dependencies
+└── README.md
+```
 
-| Username | Full Name | Role | Assigned Ward | Capabilities & Scope |
-|:---|:---|:---|:---|:---|
-| `admin_blr` | Dr. Ramesh Kumar | Administrator | Central | Full platform control, priority formula weight calibration, audit trail review |
-| `officer_east` | Ananya Hegde | Ward Officer | Koramangala | Incident dispatching, before/after verification approval, executive exports |
-| `supervisor_01` | Manjunath K | Sanitation Supervisor | Koramangala | Crew task dispatch, fieldwork coordination, evidence submission |
-| `worker_01` | Basavaraj P | Cleanup Worker | Koramangala | Field cleanup progression, after-photo upload |
-| `citizen_blr` | Pooja Sharma | Citizen | Indiranagar | Public incident reporting, interactive live map exploration, report tracking |
+## Troubleshooting
 
----
+### `python` or `py` is not recognized
 
-## 9. Computer Vision Configuration
+Install Python 3.12 and enable the Python launcher/PATH option during installation. Close and reopen PowerShell, then check:
 
-- **Fine-Tuned YOLOv8 Weights**: Place custom weights at `data/models/yolov8_waste_best.pt`.
-- **Pretrained Fallback Mode**: If custom weights are not found, the system automatically downloads and loads standard `yolov8n.pt`.
-- **Heuristic Saliency Mode**: If PyTorch/CUDA cannot run, the system uses an OpenCV color-saliency detector with connected contour bounding boxes.
-- **Simulated Data Demarcation**: All synthetic database records carry `is_simulated = 1` and display a prominent verification badge in the interface.
+```powershell
+python --version
+py --version
+```
 
-For model training guidelines and Roboflow dataset integration, refer to [`docs/model-setup-and-datasets.md`](docs/model-setup-and-datasets.md).
+### PowerShell will not activate `.venv`
 
----
+Run this in the current PowerShell window:
 
-## 10. Research Disclaimer & Academic Attribution
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
 
-> **Academic Research Prototype Notice:**  
-> **NIRMAAN AI** is an independent academic decision-support prototype developed for urban garbage hotspot prioritization and civic workflow optimization. This software is not an official portal of the Bruhat Bengaluru Mahanagara Palike (BBMP) or the Government of Karnataka, nor does it claim active government endorsement.
+Alternatively, run the environment's Python directly without activation:
 
----
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
 
-## 11. License
+### `ModuleNotFoundError` when starting the app
 
-This project is licensed under the [MIT License](LICENSE). Contributions, municipal feedback, and research citations are welcome.
+Make sure the virtual environment is active and dependencies were installed in that same environment:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### Port 8501 is already in use
+
+Run Streamlit on another port:
+
+```powershell
+streamlit run app.py --server.port 8502
+```
+
+### Maps or external fonts do not load
+
+The map uses external OpenStreetMap tiles and the UI may load Google Fonts. Check your internet connection. The core local application can still use its local database and files.
+
+### Model inference is slow
+
+The base YOLOv8n model may run on CPU and take several seconds per image. This prototype does not promise real-time inference on every machine. OpenCV fallback behaviour may be used when model inference cannot run.
+
+## Current limitations
+
+- The available YOLOv8n weights are pretrained COCO weights, not fine-tuned waste-detection weights.
+- No validated waste-detection mAP/precision/recall benchmark is included.
+- Demonstration records are synthetic; no real municipal complaint dataset is bundled.
+- Demo persona switching is not production-grade authentication.
+- The civic assistant is rule-based, not an LLM-powered chatbot.
+- The database is local SQLite; PostgreSQL/PostGIS and a separate REST API are not implemented.
+- DBSCAN uses an in-memory O(n²) distance matrix and is intended for prototype-scale data.
+- Cleanup verification is an AI-assisted indicator and requires human review.
+- The audit log is an application database log, not a cryptographically immutable or signed audit trail.
+- Automated fleet route optimization is not implemented; map directions are provided through external map links where available.
+
+## Future work
+
+Possible future improvements include training and evaluating custom waste-detection weights on appropriately licensed datasets and local imagery, adding secure authentication, migrating geospatial storage to PostgreSQL/PostGIS, developing a separate API, improving privacy safeguards, adding scalable clustering and evaluating the workflow with real municipal data under an approved pilot.
+
+## Academic and deployment disclaimer
+
+NIRMAAN AI is an independent academic prototype developed to demonstrate waste-report triage and cleanup-prioritization workflows. It is not an official BBMP portal, is not endorsed by the Government of Karnataka, and must not be used as a substitute for official civic reporting channels.
+
+## License
+
+The earlier README referred to an MIT License, but a `LICENSE` file was not present in the project audit. Add the appropriate `LICENSE` file before claiming a specific open-source licence or inviting reuse under those terms.
+
+## Contributing
+
+Contributions, bug reports and suggestions are welcome. Before opening a pull request:
+
+1. Create a branch for your change.
+2. Keep generated databases, uploaded private images, secrets and virtual environments out of Git.
+3. Run the tests with `python -m pytest tests/ -v`.
+4. Describe the change and the test result in your pull request.
