@@ -60,22 +60,22 @@ def render_clean_table(headers: list, rows: list, caption: str = ""):
     Ensures crisp dark text on white table background.
     """
     header_th = "".join([f"<th>{h}</th>" for h in headers])
-    body_tr = ""
-    for r in rows:
-        cells = "".join([f"<td>{c}</td>" for c in r])
-        body_tr += f"<tr>{cells}</tr>\n"
+    body_tr = "\n".join(
+        f"<tr>{''.join(f'<td>{c}</td>' for c in r)}</tr>" for r in rows
+    )
+    caption_html = (
+        f'<div class="clean-table-caption">{caption}</div>\n' if caption else ""
+    )
 
-    table_markup = f"""
-<div class="clean-table-card">
-  {f'<div style="font-weight:800; color:#0F172A; margin-bottom:0.75rem; font-size:1.05rem;">{caption}</div>' if caption else ''}
-  <table class="civic-table">
-    <thead>
-      <tr>{header_th}</tr>
-    </thead>
-    <tbody>
-      {body_tr}
-    </tbody>
-  </table>
-</div>
-"""
+    table_markup = (
+        '<div class="clean-table-card">\n'
+        f"{caption_html}"
+        '<div class="civic-table-scroll">\n'
+        '<table class="civic-table">\n'
+        f"<thead><tr>{header_th}</tr></thead>\n"
+        f"<tbody>\n{body_tr}\n</tbody>\n"
+        "</table>\n"
+        "</div>\n"
+        "</div>"
+    )
     render_html_safely(table_markup)

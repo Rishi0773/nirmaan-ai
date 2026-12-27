@@ -123,10 +123,24 @@ div[data-testid="stExpander"] label[data-testid="stWidgetLabel"] span,
 /* ==========================================================================
    Form Inputs & Select Boxes
    ========================================================================== */
-div[data-baseweb="input"] input,
-div[data-baseweb="textarea"] textarea {
+div[data-baseweb="input"],
+div[data-baseweb="base-input"] {
     background-color: #FFFFFF !important;
-    color: #0F172A !important;
+    border-radius: 8px !important;
+}
+
+div[data-baseweb="input"] input,
+div[data-baseweb="input"] input:hover,
+div[data-baseweb="input"] input:focus,
+div[data-baseweb="input"] input:active,
+div[data-baseweb="textarea"] textarea,
+div[data-baseweb="textarea"] textarea:hover,
+div[data-baseweb="textarea"] textarea:focus,
+div[data-baseweb="textarea"] textarea:active {
+    background-color: #FFFFFF !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    caret-color: #000000 !important;
     border-radius: 8px !important;
     font-size: 0.9rem !important;
     font-weight: 500 !important;
@@ -142,6 +156,8 @@ div[data-baseweb="textarea"] textarea:focus {
 div[data-baseweb="input"] input::placeholder,
 div[data-baseweb="textarea"] textarea::placeholder {
     color: #64748B !important;
+    -webkit-text-fill-color: #64748B !important;
+    opacity: 1 !important;
 }
 
 div[data-baseweb="select"] > div {
@@ -262,53 +278,96 @@ div[data-testid="stMetricValue"] div {
 }
 
 /* ==========================================================================
-   Clean Table Card & Civic Table
+   Clean Table Card & Civic Table (Consistent Spacing & Overflow Control)
    ========================================================================== */
+div[data-testid="stHtml"]:has(.clean-table-card) {
+    width: 100% !important;
+    display: block !important;
+}
+
 .clean-table-card {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
     background: #FFFFFF !important;
     border: 1px solid #CBD5E1 !important;
     border-radius: 12px !important;
-    padding: 1.15rem !important;
+    padding: 0 !important;
     box-shadow: 0 6px 20px rgba(5, 11, 26, 0.16) !important;
-    overflow-x: auto !important;
-    margin-bottom: 1.5rem !important;
+    overflow: hidden !important;
+    margin: 0.6rem 0 1.35rem 0 !important;
     color: #0F172A !important;
+}
+
+.clean-table-card + .clean-table-card {
+    margin-top: 1.35rem !important;
+}
+
+.clean-table-caption {
+    font-weight: 800 !important;
+    color: #0F172A !important;
+    font-size: 1rem !important;
+    padding: 0.9rem 1.15rem 0.65rem 1.15rem !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    background: #FFFFFF !important;
+}
+
+.civic-table-scroll {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    box-sizing: border-box !important;
 }
 
 .civic-table {
     width: 100% !important;
+    min-width: 100% !important;
     border-collapse: collapse !important;
-    font-size: 0.88rem !important;
+    border-spacing: 0 !important;
+    table-layout: auto !important;
+    margin: 0 !important;
+    font-size: 0.87rem !important;
+    line-height: 1.4 !important;
     background: #FFFFFF !important;
 }
 
-.civic-table th {
+.civic-table thead th {
     background-color: #F8FAFC !important;
     color: #0F172A !important;
     font-weight: 800 !important;
-    font-size: 0.8rem !important;
+    font-size: 0.76rem !important;
     text-transform: uppercase !important;
     letter-spacing: 0.05em !important;
+    border: none !important;
     border-bottom: 2px solid #CBD5E1 !important;
-    padding: 0.85rem 1rem !important;
+    padding: 0.8rem 0.95rem !important;
     text-align: left !important;
+    vertical-align: middle !important;
+    white-space: nowrap !important;
 }
 
-.civic-table td {
-    padding: 0.85rem 1rem !important;
+.civic-table tbody td {
+    padding: 0.8rem 0.95rem !important;
+    border: none !important;
     border-bottom: 1px solid #E2E8F0 !important;
     color: #0F172A !important;
+    text-align: left !important;
     vertical-align: middle !important;
-    font-size: 0.88rem !important;
+    font-size: 0.86rem !important;
     background: #FFFFFF !important;
+    overflow-wrap: break-word !important;
 }
 
-.civic-table td strong {
+.civic-table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+.civic-table tbody td strong {
     color: #0F172A !important;
     font-weight: 700 !important;
 }
 
-.civic-table tr:hover td {
+.civic-table tbody tr:hover td {
     background-color: #F1F5F9 !important;
 }
 
@@ -651,8 +710,65 @@ button[data-baseweb="tab"][aria-selected="true"] {
 /* Streamlit DataFrames & Tables */
 div[data-testid="stDataFrame"] {
     background: #FFFFFF !important;
-    border-radius: 8px !important;
+    border-radius: 12px !important;
     border: 1px solid #CBD5E1 !important;
+    box-shadow: 0 6px 20px rgba(5, 11, 26, 0.16) !important;
+    overflow: hidden !important;
+    margin: 0.6rem 0 1.35rem 0 !important;
+}
+
+div[data-testid="stTable"] {
+    background: #FFFFFF !important;
+    border-radius: 12px !important;
+    border: 1px solid #CBD5E1 !important;
+    box-shadow: 0 6px 20px rgba(5, 11, 26, 0.16) !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    margin: 0.6rem 0 1.35rem 0 !important;
+}
+
+div[data-testid="stTable"] table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    margin: 0 !important;
+    background: #FFFFFF !important;
+}
+
+div[data-testid="stTable"] thead th {
+    background-color: #F8FAFC !important;
+    color: #0F172A !important;
+    font-weight: 800 !important;
+    font-size: 0.76rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    padding: 0.8rem 0.95rem !important;
+    border: none !important;
+    border-bottom: 2px solid #CBD5E1 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+}
+
+div[data-testid="stTable"] tbody th,
+div[data-testid="stTable"] tbody td {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    font-size: 0.86rem !important;
+    padding: 0.8rem 0.95rem !important;
+    border: none !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    vertical-align: middle !important;
+    text-align: left !important;
+}
+
+div[data-testid="stTable"] tbody tr:last-child th,
+div[data-testid="stTable"] tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+div[data-testid="stTable"] tbody tr:hover td,
+div[data-testid="stTable"] tbody tr:hover th {
+    background-color: #F1F5F9 !important;
 }
 
 /* Alerts */

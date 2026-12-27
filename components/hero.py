@@ -76,37 +76,81 @@ def render_hero(repo: Repository):
     extra_hero_css = f"""
 {bg_style}
 div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) {{
-    background: rgba(255, 255, 255, 0.12) !important;
+    background: rgba(255, 255, 255, 0.14) !important;
     backdrop-filter: blur(16px) !important;
     -webkit-backdrop-filter: blur(16px) !important;
     border: 1px solid rgba(255, 255, 255, 0.28) !important;
     border-radius: 12px !important;
-    padding: 0.4rem 0.65rem !important;
+    padding: 0.45rem 0.6rem !important;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3) !important;
     margin-bottom: 1.25rem !important;
 }}
-div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input {{
-    background: transparent !important;
-    color: #FFFFFF !important;
-    border: none !important;
-    font-size: 0.92rem !important;
-    padding-left: 0.5rem !important;
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) [data-testid="stHorizontalBlock"] {{
+    align-items: center !important;
+    gap: 0.5rem !important;
 }}
-div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input::placeholder {{
-    color: rgba(226, 232, 240, 0.75) !important;
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) div[data-baseweb="input"],
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) div[data-baseweb="base-input"] {{
+    background-color: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px !important;
+    min-height: 42px !important;
+    align-items: center !important;
+    box-shadow: none !important;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}}
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) div[data-baseweb="input"]:hover {{
+    border-color: #94A3B8 !important;
+}}
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) div[data-baseweb="input"]:focus-within {{
+    border-color: #10B981 !important;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28) !important;
+}}
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input,
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input:hover,
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input:focus,
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input:focus-visible,
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input:active,
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input:-webkit-autofill {{
+    background-color: #FFFFFF !important;
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    caret-color: #000000 !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    font-size: 0.92rem !important;
+    font-weight: 500 !important;
+    line-height: 1.4 !important;
+    min-height: 40px !important;
+    padding: 0.45rem 0.75rem !important;
+    box-sizing: border-box !important;
+}}
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input::placeholder,
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) input::-webkit-input-placeholder {{
+    color: #64748B !important;
+    -webkit-text-fill-color: #64748B !important;
+    opacity: 1 !important;
 }}
 div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) button {{
-    background: rgba(255, 255, 255, 0.18) !important;
-    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    background: rgba(255, 255, 255, 0.20) !important;
+    border: 1px solid rgba(255, 255, 255, 0.40) !important;
     color: #FFFFFF !important;
     border-radius: 8px !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
     font-size: 0.88rem !important;
+    min-height: 42px !important;
+    height: 42px !important;
+    margin: 0 !important;
     transition: all 0.2s ease !important;
 }}
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) button p,
+div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) button span {{
+    color: #FFFFFF !important;
+}}
 div[data-testid="stForm"]:has(input[aria-label="HeroSearch"]) button:hover {{
-    background: rgba(255, 255, 255, 0.28) !important;
-    border-color: rgba(255, 255, 255, 0.6) !important;
+    background: rgba(255, 255, 255, 0.30) !important;
+    border-color: rgba(255, 255, 255, 0.65) !important;
 }}
 """
     clean_extra_css = re.sub(r'\n{2,}', '\n', extra_hero_css).strip()

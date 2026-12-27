@@ -15,5 +15,27 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Large weights cache (optional)
+# Logs
 *.log
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Local SQLite database
+data/nirmaan.db
+data/nirmaan.db-wal
+data/nirmaan.db-shm
+
+# Uploaded and generated files
+data/uploads/*
+!data/uploads/.gitkeep
+
+data/exports/*
+!data/exports/.gitkeep
+
+# Temporary files
+*.tmp
+*.bak
